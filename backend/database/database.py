@@ -1,10 +1,9 @@
 """SQLAlchemy database engine, session, and base-model configuration."""
 
 from sqlalchemy import URL, create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker , Session
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from backend.core.config import get_settings
-
 
 settings = get_settings()
 
@@ -29,7 +28,6 @@ SessionLocal = sessionmaker(
 class Base(DeclarativeBase):
     """Provide the declarative base class for all ORM models."""
 
-    pass
 
 def get_db():
     """Provide one database session per request and close it afterwards.

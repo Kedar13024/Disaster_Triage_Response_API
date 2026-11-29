@@ -1,11 +1,14 @@
 """Pydantic request and response schemas for incident endpoints."""
 
 
-from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 
-from backend.domain.incident_taxnomy import IncidentCategory , IncidentType
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.domain.incident_taxnomy import IncidentCategory, IncidentType
 from backend.schemas.user_sch import User_response
+
+
 class IncidentBase(BaseModel):
     """An incident returned by the API."""
 

@@ -1,10 +1,12 @@
 """Tests for login and authenticated endpoint access."""
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock, patch
+
 import pytest
-from jose import jwt
-from backend.core.config import get_settings
-from datetime import datetime, timedelta, timezone
-from unittest.mock import patch ,MagicMock
 from fastapi import HTTPException
+from jose import jwt
+
+from backend.core.config import get_settings
 from backend.core.oauth2 import get_optional_current_user
 from backend.database.database import get_db
 
@@ -175,7 +177,7 @@ def test_expired_token_is_rejected(client):
     token = jwt.encode(
         {
             "user_id": "1",
-            "exp": datetime.now(timezone.utc) - timedelta(minutes=5),
+            "exp": datetime.now(UTC) - timedelta(minutes=5),
         },
         settings.secret_key,
         algorithm=settings.algorithm,
@@ -197,9 +199,8 @@ def test_optional_auth_reraises_non_401_exception(db_session):
     with patch(
         "backend.core.oauth2.get_current_user",
         side_effect=error,
-    ):
-        with pytest.raises(HTTPException) as exc_info:
-            get_optional_current_user("some-token", db_session)
+    ), pytest.raises(HTTPException) as exc_info:
+        get_optional_current_user("some-token", db_session)
 
     assert exc_info.value.status_code == 403
     assert exc_info.value.detail == "Forbidden"

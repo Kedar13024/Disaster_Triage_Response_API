@@ -1,7 +1,8 @@
 """Application entry point for the Disaster Triage Response API."""
 
 from fastapi import FastAPI
-from backend.app.api.v1.endpoints import auth, incidents , users
+
+from backend.app.api.v1.endpoints import auth, incidents, users
 
 app = FastAPI(title="Disaster Triage Response API")
 

@@ -1,12 +1,13 @@
 """Routes for user registration and administrator user lookup."""
 
-from fastapi import Depends, HTTPException, status , APIRouter
-from backend.core.oauth2 import require_roles
-from backend.models import models
-from backend.database.database import get_db , Session
-from backend.schemas.user_sch import User, User_response , UserRole
-from backend.core.security import hashed_pass
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
+from backend.core.oauth2 import require_roles
+from backend.core.security import hashed_pass
+from backend.database.database import get_db
+from backend.models import models
+from backend.schemas.user_sch import User, User_response, UserRole
 
 router = APIRouter(prefix="/users" , tags=["Users"])
 

@@ -1,16 +1,17 @@
 """JWT creation, authentication dependencies, and role authorization."""
 
-from datetime import datetime, timedelta , timezone
-from fastapi import Depends, HTTPException , status
+from datetime import UTC, datetime, timedelta
+
+from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt , JWTError
+from jose import JWTError, jwt
 from sqlalchemy.orm import Session
+
 from backend.core.config import get_settings
 from backend.database.database import get_db
 from backend.models.models import User
 from backend.schemas.auth_sch import Token, TokenData
 from backend.schemas.user_sch import UserRole
-
 
 settings = get_settings()
 
@@ -21,7 +22,7 @@ def create_access_token(data : dict):
 
     payload = data.copy()
 
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_minutes)
+    expire = datetime.now(UTC) + timedelta(minutes=settings.access_token_minutes)
 
     payload.update({"exp":expire})
 

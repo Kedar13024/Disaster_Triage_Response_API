@@ -20,4 +20,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.16.2",
+    "ruff>=0.17.6",
 ]
+[tool.ruff.lint]
+ignore = ["B008"]

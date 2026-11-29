@@ -1,6 +1,5 @@
 """Pydantic schemas for login credentials and authentication tokens."""
 
-from typing import Optional
 
 from pydantic import BaseModel, EmailStr
 
@@ -21,4 +20,4 @@ class Token(BaseModel):
 
 class TokenData(BaseModel):
     """Hold the user identifier decoded from an access token."""
-    id : Optional[int] = None
+    id : int | None = None

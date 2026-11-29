@@ -1,8 +1,9 @@
 """Tests for user registration and request validation."""
 
+from backend.core.oauth2 import create_access_token
 from backend.models import models
 from backend.schemas.user_sch import UserRole
-from backend.core.oauth2 import create_access_token
+
 
 def test_create_user(client , user_payload):
     """Verify registration returns a citizen profile without its password."""

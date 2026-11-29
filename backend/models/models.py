@@ -1,20 +1,21 @@
 """SQLAlchemy ORM models for incidents """
 
-from backend.database.database import Base
-from backend.schemas.user_sch import UserRole
-from sqlalchemy.orm import relationship
-
 from sqlalchemy import (
     TIMESTAMP,
     Boolean,
     Column,
+    ForeignKey,
+    Index,
     Integer,
     String,
-    ForeignKey,
-    Enum as SQLEnum,
     text,
-    Index
 )
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.orm import relationship
+
+from backend.database.database import Base
+from backend.schemas.user_sch import UserRole
+
 
 class Incident(Base):
     """Represent an incident reported by a user.

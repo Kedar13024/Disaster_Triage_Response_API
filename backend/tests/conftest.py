@@ -1,14 +1,13 @@
 """Shared database, client, and payload fixtures for API tests."""
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
 from sqlalchemy import URL, create_engine
+from sqlalchemy.orm import sessionmaker
 
-from main import app
 from backend.core.config import get_settings
-from backend.database.database import Base , get_db
-from backend.models import models
+from backend.database.database import Base, get_db
+from main import app
 
 settings = get_settings()
 

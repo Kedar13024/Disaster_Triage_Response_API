@@ -4,15 +4,20 @@
 from datetime import datetime
 from typing import Literal
 
-from fastapi import Depends, HTTPException, Query, Response, status , APIRouter
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import case
-from backend.core.oauth2 import get_current_user , get_optional_current_user
+from sqlalchemy.orm import Session
+
+from backend.core.oauth2 import get_current_user, get_optional_current_user
+from backend.database.database import get_db
 from backend.domain.incident_taxnomy import IncidentCategory, IncidentType
 from backend.models import models
-from backend.database.database import get_db , Session
-from backend.schemas.incident_sch import IncidentCreate , IncidentResponse , IncidentUpdate
+from backend.schemas.incident_sch import (
+    IncidentCreate,
+    IncidentResponse,
+    IncidentUpdate,
+)
 from backend.schemas.user_sch import UserRole
-
 
 router = APIRouter(prefix="/incidents" , tags=["Incidents"])
 
@@ -47,12 +52,11 @@ def get_incidents(
             models.Incident.incident_type == incident_type
         )
 
-    if start_date is not None and end_date is not None:
-        if start_date > end_date:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="start_date must be earlier than or equal to end_date.",
-            )
+    if start_date is not None and end_date is not None and start_date > end_date:
+        raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail="start_date must be earlier than or equal to end_date.",
+    )
 
     if start_date is not None:
         query = query.filter(models.Incident.reported_at >= start_date)
