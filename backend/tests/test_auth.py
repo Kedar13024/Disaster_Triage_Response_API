@@ -1,4 +1,12 @@
 """Tests for login and authenticated endpoint access."""
+import pytest
+from jose import jwt
+from backend.core.config import get_settings
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch ,MagicMock
+from fastapi import HTTPException
+from backend.core.oauth2 import get_optional_current_user
+from backend.database.database import get_db
 
 
 def test_login_success(client, user_payload):
@@ -107,3 +115,125 @@ def test_access_protected_endpoint_with_token(client, user_payload):
 
     assert response.status_code == 200
     assert response.json() == []
+
+def test_token_without_user_id_is_rejected(client):
+    """Verify a signed token without user_id cannot access protected endpoints."""
+
+    settings = get_settings()
+
+    token = jwt.encode(
+        {"role": "citizen"},
+        settings.secret_key,
+        algorithm=settings.algorithm,
+    )
+
+    response = client.get(
+        "/incidents/my",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or expired token"
+
+
+def test_invalid_token_is_rejected(client):
+    """Verify a malformed JWT cannot access protected endpoints."""
+
+    response = client.get(
+        "/incidents/my",
+        headers={"Authorization": "Bearer invalid.token.value"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or expired token"
+
+
+def test_token_for_nonexistent_user_is_rejected(client):
+    """Verify a valid token for a nonexistent user is rejected."""
+
+    settings = get_settings()
+
+    token = jwt.encode(
+        {"user_id": "999999"},
+        settings.secret_key,
+        algorithm=settings.algorithm,
+    )
+
+    response = client.get(
+        "/incidents/my",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or expired token"
+
+def test_expired_token_is_rejected(client):
+    """Verify an expired JWT cannot access protected endpoints."""
+
+    settings = get_settings()
+
+    token = jwt.encode(
+        {
+            "user_id": "1",
+            "exp": datetime.now(timezone.utc) - timedelta(minutes=5),
+        },
+        settings.secret_key,
+        algorithm=settings.algorithm,
+    )
+
+    response = client.get(
+        "/incidents/my",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or expired token"
+
+
+def test_optional_auth_reraises_non_401_exception(db_session):
+
+    error = HTTPException(status_code=403, detail="Forbidden")
+
+    with patch(
+        "backend.core.oauth2.get_current_user",
+        side_effect=error,
+    ):
+        with pytest.raises(HTTPException) as exc_info:
+            get_optional_current_user("some-token", db_session)
+
+    assert exc_info.value.status_code == 403
+    assert exc_info.value.detail == "Forbidden"
+
+def test_database_pass_property():
+    settings = get_settings()
+
+    assert settings.database_pass == settings.database_password
+
+def test_optional_auth_returns_none_for_401(db_session):
+    error = HTTPException(status_code=401, detail="Invalid token")
+
+    with patch(
+        "backend.core.oauth2.get_current_user",
+        side_effect=error,
+    ):
+        result = get_optional_current_user("some-token", db_session)
+
+    assert result is None
+
+
+def test_get_db_closes_session():
+    mock_db = MagicMock()
+
+    with patch(
+        "backend.database.database.SessionLocal",
+        return_value=mock_db,
+    ):
+        db_generator = get_db()
+
+        db = next(db_generator)
+
+        assert db is mock_db
+
+        db_generator.close()
+
+        mock_db.close.assert_called_once()

@@ -1488,3 +1488,21 @@ def test_pagination_excludes_unpublished_incidents(
 
     assert len(data) == 2
     assert all(incident["published"] for incident in data)
+
+def test_public_incident_feed_without_token(client):
+    """Verify the public incident feed works without authentication."""
+
+    response = client.get("/incidents/")
+
+    assert response.status_code == 200
+
+
+def test_public_incident_feed_with_invalid_token(client):
+    """Verify an invalid token does not block access to the public feed."""
+
+    response = client.get(
+        "/incidents",
+        headers={"Authorization": "Bearer invalid.token.value"},
+    )
+
+    assert response.status_code == 200
