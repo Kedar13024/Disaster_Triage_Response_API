@@ -4,7 +4,22 @@ from fastapi import FastAPI
 
 from backend.app.api.v1.endpoints import auth, incidents, users
 
-app = FastAPI(title="Disaster Triage Response API")
+app = FastAPI(
+    title="Disaster Triage Response API",
+    description="""
+    A REST API for reporting, reviewing, and managing disaster incidents.
+
+    Features:
+    - User registration and authentication
+    - Role-based access control
+    - Incident reporting and management
+    - Incident filtering, searching, and pagination
+
+    **Note:** This API is intended for development and demonstration.
+    It is not a certified emergency dispatch or life-safety system.
+    """,
+    version="0.1.0",
+)
 
 
 @app.get("/home", tags=["Home"])

@@ -1,7 +1,7 @@
 [project]
 name = "disaster-triage-response-api"
 version = "0.1.0"
-description = "Add your description here"
+description = "A FastAPI backend for reporting and managing disaster incidents with JWT authentication and role-based access control."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

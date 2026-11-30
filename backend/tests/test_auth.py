@@ -193,6 +193,7 @@ def test_expired_token_is_rejected(client):
 
 
 def test_optional_auth_reraises_non_401_exception(db_session):
+    """Propagate authorization errors other than HTTP 401."""
 
     error = HTTPException(status_code=403, detail="Forbidden")
 
@@ -206,11 +207,13 @@ def test_optional_auth_reraises_non_401_exception(db_session):
     assert exc_info.value.detail == "Forbidden"
 
 def test_database_pass_property():
+    """Expose the configured database password through its alias property."""
     settings = get_settings()
 
     assert settings.database_pass == settings.database_password
 
 def test_optional_auth_returns_none_for_401(db_session):
+    """Return no user when optional authentication receives HTTP 401."""
     error = HTTPException(status_code=401, detail="Invalid token")
 
     with patch(
@@ -223,6 +226,7 @@ def test_optional_auth_returns_none_for_401(db_session):
 
 
 def test_get_db_closes_session():
+    """Close the database session when its dependency generator ends."""
     mock_db = MagicMock()
 
     with patch(

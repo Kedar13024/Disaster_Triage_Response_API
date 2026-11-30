@@ -1,101 +1,170 @@
 # Disaster Triage Response API
 
-A FastAPI backend for registering users and reporting and managing disaster incidents. The API stores users and incidents in PostgreSQL using SQLAlchemy, with Alembic migrations. Anyone can browse published incidents. Authenticated users can report incidents and manage their own reports; administrators can also manage incidents and look up user profiles.
+A RESTful backend API built with **FastAPI, PostgreSQL, and SQLAlchemy** for reporting, viewing, and managing disaster incidents.
 
-> This is a learning and portfolio project. It is not a certified emergency dispatch or life-safety service.
+The API provides JWT-based authentication, role-based access control, incident filtering and pagination, and database migrations using Alembic.
+
+> **Disclaimer:** This is a learning and portfolio project. It is not a certified emergency dispatch system or a life-safety service.
 
 ## Features
 
-- User registration with email, phone number, and password.
-- Password hashing before credentials are stored.
-- OAuth2 password-form login that returns a JWT bearer token.
-- Incident updates and deletes are available to the reporter or an administrator.
-- Administrator-only user profile lookup.
-- Incident creation, listing, retrieval, updating, and deletion.
-- PostgreSQL persistence and Alembic database migrations.
-- Interactive API documentation from FastAPI.
+- **User management:** Register citizen accounts and retrieve user profiles.
+- **Secure authentication:** Password hashing and JWT bearer-token authentication.
+- **Role-based access control:** Different permissions for citizens and administrators.
+- **Incident reporting:** Authenticated users can submit disaster incident reports.
+- **Incident management:** Reporters and administrators can update or delete incidents.
+- **Public incident feed:** Browse published incidents without authentication.
+- **Incident visibility:** Unpublished incidents are accessible only to their owner or an administrator.
+- **Filtering and searching:** Filter incidents by severity, category, type, date range, and description.
+- **Pagination and sorting:** Control result limits and ordering.
+- **PostgreSQL persistence:** Store application data using SQLAlchemy.
+- **Database migrations:** Manage schema changes with Alembic.
+- **API documentation:** Interactive Swagger UI and ReDoc.
+- **Automated testing:** pytest-based test suite with coverage reporting.
+- **Code quality:** Ruff linting and randomized test execution.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.14+ | Programming language |
+| FastAPI | REST API framework |
+| PostgreSQL | Relational database |
+| SQLAlchemy | ORM and database operations |
+| Alembic | Database migrations |
+| Pydantic | Request validation and response schemas |
+| Pydantic Settings | Environment configuration |
+| python-jose | JWT authentication |
+| bcrypt | Password hashing |
+| pytest | Automated testing |
+| pytest-cov | Test coverage |
+| pytest-randomly | Randomized test execution |
+| Ruff | Code linting |
 
 ## Requirements
 
-- Python 3.14 or later (as declared in `pyproject.toml`).
+- Python 3.14 or later.
 - PostgreSQL.
-- `uv` to install the locked project dependencies, or another compatible Python package workflow.
+- [uv](https://docs.astral.sh/uv/) package manager.
+- Git.
 
-## Setup
+## Getting Started
 
-From the project directory, create and activate a virtual environment and install dependencies:
+### 1. Clone the repository
 
-```powershell
-uv sync
-.venv\Scripts\Activate.ps1
+```bash
+# Clone this repository using its GitHub URL
+git clone https://github.com/Kedar13024/Disaster_Triage_Response_API.git
+cd dtrapi
 ```
 
-Create a PostgreSQL database, then copy `.env.example` to `.env` and set the values for your local database and token configuration. Keep `.env` private and do not commit real credentials or signing keys.
+Replace the repository URL with your actual GitHub repository URL.
 
-Required settings:
+### 2. Install dependencies
 
-| Variable | Purpose |
-| --- | --- |
+```bash
+uv sync
+```
+
+This creates the virtual environment and installs the project dependencies, including the development dependencies.
+
+### 3. Configure environment variables
+
+Create a local environment file from the example:
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Windows Command Prompt:**
+
+```cmd
+copy .env.example .env
+```
+
+Edit `.env` with your PostgreSQL credentials and authentication settings.
+
+| Variable | Description |
+|---|---|
 | `DATABASE_USER` | PostgreSQL username |
 | `DATABASE_PASSWORD` | PostgreSQL password |
-| `DATABASE_HOST` | PostgreSQL host name |
+| `DATABASE_HOST` | PostgreSQL hostname |
 | `DATABASE_PORT` | PostgreSQL port |
-| `DATABASE_NAME` | Database name |
-| `SECRET_KEY` | Secret used to sign JWT access tokens |
+| `DATABASE_NAME` | Application database name |
+| `SECRET_KEY` | Secret used to sign JWT tokens |
 | `ALGORITHM` | JWT signing algorithm |
 | `ACCESS_TOKEN_MINUTES` | Access-token lifetime in minutes |
 
-Apply the database migrations:
+All eight settings are required.
 
-```powershell
-alembic -c alembic.ini upgrade head
+Keep `.env` private. Never commit real database credentials or JWT signing keys.
+
+### 4. Create the PostgreSQL database
+
+Create the database specified by `DATABASE_NAME` in `.env`.
+
+You can use PostgreSQL's command-line tools or a database management application such as pgAdmin.
+
+Ensure PostgreSQL is running and the configured database credentials have permission to access the database.
+
+### 5. Apply database migrations
+
+From the project root, run:
+
+```bash
+uv run alembic upgrade head
 ```
 
-Start the development server:
+This applies all available migrations to the configured PostgreSQL database.
 
-```powershell
-fastapi dev main.py
+### 6. Start the development server
+
+```bash
+uv run uvicorn main:app --reload
 ```
 
-The service is available at <http://127.0.0.1:8000>. Interactive API docs are at <http://127.0.0.1:8000/docs> and the alternative docs UI is at <http://127.0.0.1:8000/redoc>.
+The API will be available at:
 
-## API routes
+- API: http://127.0.0.1:8000
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
-Published incident reads and user registration are public. Incident creation, the current user's incident list, updates, and deletes require a valid bearer token. Reporters and administrators can update or delete an incident; only administrators can look up user profiles. The public read endpoints ignore missing or invalid bearer credentials.
+## API Endpoints
 
-| Method | Path | Authentication | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/home` | None | Return a welcome message |
-| `POST` | `/users` | None | Register a citizen account |
-| `GET` | `/users/{user_id}` | Admin | Get a user's public profile |
-| `POST` | `/login` | Form credentials | Verify credentials and return an access token |
-| `GET` | `/incidents` | None | List published incidents; supports filters, pagination, and sorting |
-| `GET` | `/incidents/{incident_id}` | None | Get a published incident; unpublished reports are visible to their owner or an admin |
-| `GET` | `/incidents/my` | Bearer token | List incidents reported by the current user, including unpublished reports |
-| `POST` | `/incidents` | Bearer token | Report an incident as the current user |
-| `PATCH` | `/incidents/{incident_id}` | Bearer token | Update an incident reported by the current user or an admin |
-| `DELETE` | `/incidents/{incident_id}` | Bearer token | Delete an incident reported by the current user or by an admin |
+### Authentication and Users
 
-Use the slashless collection paths shown above (for example, `/incidents`). FastAPI redirects collection requests that include a trailing slash. The incident feed returns `200` with an empty array when no reports match. Incident detail returns `404` for an unknown ID and `403` when the caller cannot view an unpublished report. Updates return `400` for an empty update body, `404` for an unknown incident, and `403` when the caller is neither the reporter nor an admin.
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/users` | Public | Register a citizen account |
+| `POST` | `/login` | Public | Authenticate and obtain a JWT |
+| `GET` | `/users/{user_id}` | Admin | Retrieve a user's public profile |
 
-The incident feed accepts these optional query parameters:
+### Incidents
 
-| Parameter | Values or format | Default |
-| --- | --- | --- |
-| `limit` | Integer from 1 to 100 | `20` |
-| `skip` | Non-negative integer | `0` |
-| `severity` | `low`, `medium`, `high`, `critical` | No filter |
-| `incident_category` | One of the supported category values | No filter |
-| `incident_type` | One of the supported incident type values | No filter |
-| `start_date`, `end_date` | ISO datetime | No date bound |
-| `search` | 1-200 characters; searches descriptions | No filter |
-| `sort_by` | `newest`, `oldest`, `severity` | `newest` |
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/incidents` | Public | List published incidents |
+| `GET` | `/incidents/my` | Authenticated | List the current user's incidents |
+| `GET` | `/incidents/{incident_id}` | Public / Conditional | Retrieve an incident by ID |
+| `POST` | `/incidents` | Authenticated | Report a new incident |
+| `PATCH` | `/incidents/{incident_id}` | Owner / Admin | Update an incident |
+| `DELETE` | `/incidents/{incident_id}` | Owner / Admin | Delete an incident |
 
-For example: `GET /incidents?severity=high&sort_by=newest&limit=10`.
+### Additional Route
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/home` | Public | Return the API welcome message |
 
 ## Authentication
 
-Register an account with `POST /users` using JSON:
+The API uses OAuth2 password-form authentication with JWT bearer tokens.
+
+### 1. Register a user
+
+Send a `POST` request to `/users` with:
 
 ```json
 {
@@ -106,7 +175,20 @@ Register an account with `POST /users` using JSON:
 }
 ```
 
-New accounts receive the `citizen` role. Login at `POST /login` using form-encoded fields named `username` (the account email) and `password`. The response contains an access token and token type:
+New accounts are automatically assigned the `citizen` role.
+
+Passwords are hashed before being stored in PostgreSQL.
+
+### 2. Log in
+
+Send a `POST` request to `/login` using form-encoded fields:
+
+| Field | Value |
+|---|---|
+| `username` | Registered email address |
+| `password` | Account password |
+
+A successful response contains:
 
 ```json
 {
@@ -116,17 +198,54 @@ New accounts receive the `citizen` role. Login at `POST /login` using form-encod
 }
 ```
 
-In Swagger UI, use **Authorize** and enter the token as a bearer credential. For direct requests, send:
+### 3. Authorize requests
+
+In Swagger UI:
+
+1. Open `/docs`.
+2. Click **Authorize**.
+3. Enter your registered email and password.
+4. Click **Authorize**.
+
+Swagger obtains and applies the JWT bearer token to authenticated requests.
+
+For direct API requests, include:
 
 ```text
 Authorization: Bearer <access-token>
 ```
 
-Newly registered accounts always receive the `citizen` role; the registration endpoint does not accept a requested role.
+## Incident Filtering and Pagination
 
-## Reporting an incident
+The `GET /incidents` endpoint supports the following query parameters:
 
-Send `POST /incidents` with a bearer token and JSON body:
+| Parameter | Accepted values | Default |
+|---|---|---|
+| `limit` | Integer from 1 to 100 | `20` |
+| `skip` | Non-negative integer | `0` |
+| `severity` | `low`, `medium`, `high`, `critical` | No filter |
+| `incident_category` | Supported category values | No filter |
+| `incident_type` | Supported incident types | No filter |
+| `start_date` | ISO datetime | No lower bound |
+| `end_date` | ISO datetime | No upper bound |
+| `search` | 1–200 characters | No filter |
+| `sort_by` | `newest`, `oldest`, `severity` | `newest` |
+
+Example:
+
+```http
+GET /incidents?severity=high&sort_by=newest&limit=10
+```
+
+The search parameter matches incident descriptions.
+
+Date filtering supports either date bound independently. When both are supplied, the start date must not be later than the end date.
+
+## Reporting an Incident
+
+Authenticated users can submit an incident through `POST /incidents`.
+
+Example request:
 
 ```json
 {
@@ -136,36 +255,174 @@ Send `POST /incidents` with a bearer token and JSON body:
 }
 ```
 
-The API assigns the incident ID, report timestamp, reporter, default severity (`low`), and default published state (`true`). The response includes the reporter's public profile, including their email address. The create request accepts only the three fields shown; severity and publication state cannot be set through this endpoint.
+The API automatically assigns:
 
-## Tests
+- Incident ID.
+- Reporting timestamp.
+- Authenticated reporter.
+- Default severity.
+- Default publication state.
 
-The tests use PostgreSQL and connect to a database named `dtr_db_test` using the database credentials in `.env`. Run them with:
+The creation endpoint accepts the fields defined by the `IncidentCreate` schema. Reporter identity is derived from the authenticated user rather than the request body.
 
-```powershell
-pytest
-```
+## Authorization Rules
 
-The test fixture creates and drops the tables in `dtr_db_test`. Use a disposable test database and do not point this setting at a database containing data you need to keep.
+| Operation | Citizen | Administrator |
+|---|---|---|
+| Register account | Yes | Yes |
+| Browse published incidents | Yes | Yes |
+| View own unpublished incidents | Yes | Yes |
+| View another user's unpublished incidents | No | Yes |
+| Report incidents | Yes | Yes |
+| Update own incidents | Yes | Yes |
+| Update another user's incidents | No | Yes |
+| Delete own incidents | Yes | Yes |
+| Delete another user's incidents | No | Yes |
+| Retrieve user profiles | No | Yes |
 
-## Project structure
+Public incident reads support optional authentication. Missing or invalid credentials do not prevent access to published incidents.
+
+## Running Tests
+
+The test suite uses a separate PostgreSQL database named:
 
 ```text
-main.py                         FastAPI application entry point
-backend/app/api/v1/endpoints/   Authentication, user, and incident routes
-backend/core/                   Settings, password hashing, and JWT helpers
-backend/database/               SQLAlchemy engine and request-scoped sessions
-backend/models/                 SQLAlchemy database models
-backend/schemas/                Pydantic request and response schemas
-backend/alembic/                Database migration environment and revisions
+dtr_db_test
 ```
 
-## Current limitations
+The database connection credentials are loaded from `.env`.
 
-- Incident severity is stored as a string, and the API does not yet implement responder assignment or an incident status workflow.
-- Public incident responses include the reporter profile, including email; review this exposure before deployment.
-- Authentication uses bearer access tokens; there is no refresh-token or account recovery flow.
-- Incident category and type are not checked as a pair, so they can describe inconsistent classifications.
-- The `responder` role exists, but no endpoint currently grants it distinct permissions.
+Create the test database before running the tests.
 
-For local development and portfolio demonstration, use sample data and a non-production database. Before any public deployment, review authorization, configuration and secrets, migrations, backups, logging, validation, and operational monitoring.
+Run the complete test suite:
+
+```bash
+uv run pytest
+```
+
+Run tests with coverage:
+
+```bash
+uv run pytest --cov=backend --cov-report=term-missing backend/tests/
+```
+
+Run tests in randomized order:
+
+```bash
+uv run pytest
+```
+
+The project includes `pytest-randomly` for randomized test execution.
+
+**Important:** The test fixtures create and drop database tables during testing. Use a dedicated, disposable test database. Never point the test configuration at a database containing data you need to preserve.
+
+## Code Quality
+
+Run Ruff:
+
+```bash
+uv run ruff check .
+```
+
+Automatically fix supported lint issues:
+
+```bash
+uv run ruff check . --fix
+```
+
+## Database Migrations
+
+Apply migrations:
+
+```bash
+uv run alembic upgrade head
+```
+
+View the current migration revision:
+
+```bash
+uv run alembic current
+```
+
+View migration history:
+
+```bash
+uv run alembic history
+```
+
+View available migration heads:
+
+```bash
+uv run alembic heads
+```
+
+## Project Structure
+
+```text
+dtrapi/
+│
+├── backend/
+│   ├── app/
+│   │   └── api/
+│   │       └── v1/
+│   │           └── endpoints/
+│   │               ├── auth.py
+│   │               ├── incidents.py
+│   │               └── users.py
+│   │
+│   ├── alembic/
+│   │   ├── versions/
+│   │   └── env.py
+│   │
+│   ├── core/
+│   │   ├── config.py
+│   │   ├── oauth2.py
+│   │   └── security.py
+│   │
+│   ├── database/
+│   │   └── database.py
+│   │
+│   ├── domain/
+│   │   └── incident_taxnomy.py
+│   │
+│   ├── models/
+│   │   └── models.py
+│   │
+│   ├── schemas/
+│   │
+│   └── tests/
+│       └── conftest.py
+│
+├── main.py
+├── alembic.ini
+├── pyproject.toml
+├── uv.lock
+├── .env.example
+└── README.md
+```
+
+## Current Limitations
+
+- The API is intended for learning and portfolio demonstration, not real emergency dispatch.
+- Incident severity is stored as a string.
+- There is no responder assignment or incident status workflow.
+- Public incident responses include reporter profile information, including email. This exposure should be reviewed before deployment.
+- Authentication currently uses access tokens without refresh-token or account recovery functionality.
+- Incident category and type are not validated as a matching pair.
+- The `responder` role exists, but does not currently have distinct endpoint permissions.
+
+## Future Improvements
+
+Potential future enhancements include:
+
+- Incident status lifecycle and responder assignment.
+- Geographic incident filtering and mapping.
+- Improved privacy controls for public incident responses.
+- Refresh-token authentication.
+- More granular role-based permissions.
+- Structured logging and monitoring.
+- Production deployment and operational hardening.
+
+---
+
+**Built as a backend engineering portfolio project using FastAPI, PostgreSQL, SQLAlchemy, and Alembic.**

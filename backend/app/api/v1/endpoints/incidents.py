@@ -22,7 +22,36 @@ from backend.schemas.user_sch import UserRole
 router = APIRouter(prefix="/incidents" , tags=["Incidents"])
 
 
-@router.get("", response_model=list[IncidentResponse])
+@router.get(
+    "",
+    response_model=list[IncidentResponse],
+    summary="List published incidents",
+    description="""
+    Retrieve published disaster incidents with pagination, filtering,
+    searching, and sorting.
+
+    **Pagination:**
+    - `limit`: Maximum number of incidents to return (1–100, default 20).
+    - `skip`: Number of incidents to skip (default 0).
+
+    **Filters:**
+    - `severity`: Filter by low, medium, high, or critical.
+    - `incident_category`: Filter by incident category.
+    - `incident_type`: Filter by incident type.
+    - `start_date` and `end_date`: Filter by reporting date range.
+
+    **Search and sorting:**
+    - `search`: Search incident descriptions.
+    - `sort_by`: Choose newest, oldest, or severity.
+
+    Only published incidents are visible through this endpoint.
+    """,
+    responses={
+        422: {
+            "description": "Invalid query parameters or date range."
+        }
+    },
+)
 def get_incidents(
     db : Session = Depends(get_db) ,
     limit : int = Query(20,ge=1,le=100),
@@ -112,7 +141,27 @@ def get_incidents(
 
     return incidents
 
-@router.get("/my", response_model=list[IncidentResponse])
+@router.get(
+    "/my",
+    response_model=list[IncidentResponse],
+    summary="List my incidents",
+    description="""
+    Retrieve incidents reported by the currently authenticated user.
+
+    **Authentication:** Required.
+
+    **Pagination:**
+    - `limit`: Maximum number of incidents to return (1–100, default 20).
+    - `skip`: Number of incidents to skip (default 0).
+
+    Returns both published and unpublished incidents belonging to the user.
+    """,
+    responses={
+        401: {
+            "description": "Authentication credentials are missing or invalid."
+        }
+    },
+)
 def get_my_incidents(
     db : Session = Depends(get_db) ,
     limit : int = Query(20,ge=1,le=100),
@@ -132,7 +181,28 @@ def get_my_incidents(
     return incidents
 
 
-@router.get("/{incident_id}", response_model=IncidentResponse)
+@router.get(
+    "/{incident_id}",
+    response_model=IncidentResponse,
+    summary="Get incident by ID",
+    description="""
+    Retrieve detailed information about a specific incident.
+
+    **Access rules:**
+    - Published incidents can be viewed publicly.
+    - Unpublished incidents can only be viewed by their owner
+      or an administrator.
+    - Authentication is optional for published incidents.
+    """,
+    responses={
+        403: {
+            "description": "You do not have permission to view this incident."
+        },
+        404: {
+            "description": "Incident not found."
+        },
+    },
+)
 def get_incident(
     incident_id: int,
     db: Session = Depends(get_db),
@@ -164,7 +234,31 @@ def get_incident(
     return incident
 
 
-@router.post("",response_model=IncidentResponse,status_code=status.HTTP_201_CREATED )
+@router.post(
+    "",
+    response_model=IncidentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Report a new incident",
+    description="""
+    Create and submit a new disaster incident report.
+
+    **Authentication:** Required.
+
+    The request body must contain the incident details defined
+    by the IncidentCreate schema.
+
+    The incident is automatically associated with the authenticated
+    user. The reporter cannot choose another user's ID.
+    """,
+    responses={
+        401: {
+            "description": "Authentication credentials are missing or invalid."
+        },
+        422: {
+            "description": "The submitted incident data is invalid."
+        },
+    },
+)
 def create_incident(incident: IncidentCreate , db : Session = Depends(get_db),  current_user : models.User = Depends(get_current_user)):
     """Create an incident attributed to the authenticated user."""
     new_incident = models.Incident(reported_by=current_user.user_id,**incident.model_dump())
@@ -174,7 +268,39 @@ def create_incident(incident: IncidentCreate , db : Session = Depends(get_db),  
     return new_incident
 
 
-@router.patch("/{incident_id}", response_model=IncidentResponse )
+@router.patch(
+    "/{incident_id}",
+    response_model=IncidentResponse,
+    summary="Update an incident",
+    description="""
+    Partially update an existing incident.
+
+    **Authentication:** Required.
+
+    **Authorization:**
+    Only the incident owner or an administrator can update it.
+
+    Only the fields supplied in the request body are modified.
+    At least one field must be provided.
+    """,
+    responses={
+        400: {
+            "description": "No fields were provided for the update."
+        },
+        401: {
+            "description": "Authentication credentials are missing or invalid."
+        },
+        403: {
+            "description": "You do not have permission to update this incident."
+        },
+        404: {
+            "description": "The requested incident was not found."
+        },
+        422: {
+            "description": "The submitted update data is invalid."
+        },
+    },
+)
 def update_incident(incident_id: int, incident: IncidentUpdate , db : Session = Depends(get_db) , current_user : models.User = Depends(get_current_user)):
     """Apply supplied changes when the authenticated user owns the incident or is an admin."""
 
@@ -213,7 +339,32 @@ def update_incident(incident_id: int, incident: IncidentUpdate , db : Session = 
 
 
 
-@router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{incident_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete an incident",
+    description="""
+    Permanently delete an existing incident.
+
+    **Authentication:** Required.
+
+    **Authorization:**
+    Only the incident owner or an administrator can delete it.
+
+    Returns an empty response when deletion succeeds.
+    """,
+    responses={
+        401: {
+            "description": "Authentication credentials are missing or invalid."
+        },
+        403: {
+            "description": "You do not have permission to delete this incident."
+        },
+        404: {
+            "description": "The requested incident was not found."
+        },
+    },
+)
 def delete_incident(incident_id: int , db : Session = Depends(get_db), current_user : models.User = Depends(get_current_user)):
     """Delete an incident when the authenticated user owns it or is an admin."""
     incident = db.query(models.Incident).filter(

@@ -115,6 +115,7 @@ def test_admin_can_access_user_lookup(client, db_session, user_payload):
     assert response.json()["user_email"] == user_payload["user_email"]
 
 def test_admin_get_nonexistent_user_returns_404(client, db_session):
+    """Return HTTP 404 when an administrator requests a missing user."""
     admin = models.User(
         user_fullname="Test Admin",
         user_phoneno="+919876543211",

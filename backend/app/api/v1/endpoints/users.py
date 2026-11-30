@@ -11,7 +11,31 @@ from backend.schemas.user_sch import User, User_response, UserRole
 
 router = APIRouter(prefix="/users" , tags=["Users"])
 
-@router.post("",response_model=User_response,status_code=status.HTTP_201_CREATED,)
+@router.post(
+    "",
+    response_model=User_response,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a new user",
+    description="""
+    Create a new citizen account.
+
+    **Request body:**
+    - `user_fullname`: User's full name.
+    - `user_phoneno`: User's phone number.
+    - `user_email`: Email address for the account.
+    - `user_password`: Password for the account.
+
+    The password is securely hashed before being stored.
+    Newly registered users are assigned the CITIZEN role.
+
+    Returns the newly created user's public profile.
+    """,
+    responses={
+        409: {
+            "description": "An account with this email address already exists."
+        }
+    },
+)
 def create_user(user: User, db: Session = Depends(get_db)):
     """Register a user with a securely hashed password."""
     existing_user = (
@@ -38,7 +62,28 @@ def create_user(user: User, db: Session = Depends(get_db)):
     return new_user
 
 
-@router.get("/{user_id}",response_model=User_response , dependencies=[Depends(require_roles(UserRole.ADMIN))])
+@router.get(
+    "/{user_id}",
+    response_model=User_response,
+    dependencies=[Depends(require_roles(UserRole.ADMIN))],
+    summary="Get user by ID",
+    description="""
+    Retrieve a user's public profile using their user ID.
+
+    **Access:** Administrator only.
+
+    The endpoint returns the user's public information.
+    Password hashes are not included in the response.
+    """,
+    responses={
+        403: {
+            "description": "The authenticated user does not have administrator privileges."
+        },
+        404: {
+            "description": "The requested user does not exist."
+        },
+    },
+)
 def get_user(user_id: int , db: Session = Depends(get_db)):
     """Return a user's public profile by ID for an administrator."""
 

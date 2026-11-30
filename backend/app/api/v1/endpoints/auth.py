@@ -1,4 +1,4 @@
-"""Authentication routes for exchanging credentials for access tokens."""
+"""Authenticate a user and return a JWT access token."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -12,7 +12,25 @@ from backend.schemas.auth_sch import Token
 
 router = APIRouter(prefix="/login" , tags=["Authentication"])
 
-@router.post("" , response_model= Token)
+@router.post(
+    "",
+    response_model=Token,
+    summary="User login",
+    description="""
+    Authenticate a user using their registered email address and password.
+
+    **Request fields:**
+    - `username`: Registered email address.
+    - `password`: User password.
+
+    On successful authentication, returns a JWT access token and the user's role.
+    """,
+    responses={
+        401: {
+            "description": "Invalid email address or password."
+        }
+    },
+)
 def login(creds : OAuth2PasswordRequestForm = Depends() , db : Session = Depends(get_db)):
     """Verify submitted credentials and return a signed bearer token."""
 

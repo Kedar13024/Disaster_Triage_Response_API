@@ -49,6 +49,7 @@ def client(db_session):
     """Provide a TestClient with database access overridden to the test session."""
 
     def override_get_db():
+        """Yield the test session in place of the application database."""
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
