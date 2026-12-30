@@ -10,6 +10,6 @@ def hashed_pass(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def verify_pass(password: str, hashedPassword: str) -> bool:
+def verify_pass(password: str, hashed_Password: str) -> bool:
     """Check a plain-text password against its stored hash."""
-    return pwd_context.verify(password, hashedPassword)
+    return pwd_context.verify(password, hashed_Password)

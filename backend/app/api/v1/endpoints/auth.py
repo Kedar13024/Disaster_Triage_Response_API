@@ -39,7 +39,7 @@ def login(creds : OAuth2PasswordRequestForm = Depends() , db : Session = Depends
     if not existing_user or not verify_pass(creds.password, existing_user.user_password):
         raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid credentials!"
+        detail="Invalid email address or password."
     )
     access_token = create_access_token(data={"user_id":existing_user.user_id})
 
