@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.core.config import get_settings
 from backend.database.database import get_db
 from backend.models.models import User
-from backend.schemas.auth_sch import Token, TokenData
+from backend.schemas.auth_sch import TokenData
 from backend.schemas.user_sch import UserRole
 
 settings = get_settings()
@@ -26,24 +26,29 @@ def create_access_token(data : dict):
 
     payload.update({"exp":expire})
 
-    return jwt.encode(payload,settings.secret_key,algorithm=settings.algorithm)
+    return jwt.encode(
+    payload,
+    settings.secret_key.get_secret_value(),
+    algorithm=settings.algorithm,
+)
 
-def verify_access_token(token : Token , cred_exception):
+def verify_access_token(token : str , cred_exception) -> TokenData:
     """Decode a bearer token and return its user ID or raise the credential error."""
 
     try:
-        payload = jwt.decode(token,settings.secret_key,algorithms=[settings.algorithm])
-        id : str = payload.get("user_id")
+        payload = jwt.decode(token,settings.secret_key.get_secret_value(),algorithms=[settings.algorithm],)
 
-        if id is None:
+        user_id = payload.get("user_id")
+
+        if not isinstance(user_id, int) or isinstance(user_id, bool):
             raise cred_exception
 
-        tokenData = TokenData(id=id)
+        token_data = TokenData(id=user_id)
 
     except JWTError:
-        raise cred_exception
+        raise cred_exception from None
 
-    return tokenData
+    return token_data
 
 
 def get_current_user(token : str = Depends(oauth2_scheme) , db : Session = Depends(get_db)):
