@@ -25,21 +25,21 @@ The API provides JWT-based authentication, role-based access control, incident f
 
 ## Technology Stack
 
-| Technology | Purpose |
-|---|---|
-| Python 3.14+ | Programming language |
-| FastAPI | REST API framework |
-| PostgreSQL | Relational database |
-| SQLAlchemy | ORM and database operations |
-| Alembic | Database migrations |
-| Pydantic | Request validation and response schemas |
-| Pydantic Settings | Environment configuration |
-| python-jose | JWT authentication |
-| bcrypt | Password hashing |
-| pytest | Automated testing |
-| pytest-cov | Test coverage |
-| pytest-randomly | Randomized test execution |
-| Ruff | Code linting |
+| Technology        | Purpose                                 |
+| ----------------- | --------------------------------------- |
+| Python 3.14+      | Programming language                    |
+| FastAPI           | REST API framework                      |
+| PostgreSQL        | Relational database                     |
+| SQLAlchemy        | ORM and database operations             |
+| Alembic           | Database migrations                     |
+| Pydantic          | Request validation and response schemas |
+| Pydantic Settings | Environment configuration               |
+| python-jose       | JWT authentication                      |
+| bcrypt            | Password hashing                        |
+| pytest            | Automated testing                       |
+| pytest-cov        | Test coverage                           |
+| pytest-randomly   | Randomized test execution               |
+| Ruff              | Code linting                            |
 
 ## Requirements
 
@@ -85,16 +85,25 @@ copy .env.example .env
 ```
 
 Edit `.env` with your PostgreSQL credentials and authentication settings.
+Generate a secure JWT signing key before starting the application:
 
-| Variable | Description |
-|---|---|
-| `DATABASE_USER` | PostgreSQL username |
-| `DATABASE_PASSWORD` | PostgreSQL password |
-| `DATABASE_HOST` | PostgreSQL hostname |
-| `DATABASE_PORT` | PostgreSQL port |
-| `DATABASE_NAME` | Application database name |
-| `SECRET_KEY` | Secret used to sign JWT tokens |
-| `ALGORITHM` | JWT signing algorithm |
+**Windows Command Prompt:**
+
+```cmd
+python -c "import secrets; print(secrets.token_hex(32))"
+
+Copy the generated 64-character hexadecimal value into .env as SECRET_KEY.
+Use a different secret key for each environment. Never share or commit the generated key.
+
+| Variable               | Description                      |
+| ---------------------- | -------------------------------- |
+| `DATABASE_USER`        | PostgreSQL username              |
+| `DATABASE_PASSWORD`    | PostgreSQL password              |
+| `DATABASE_HOST`        | PostgreSQL hostname              |
+| `DATABASE_PORT`        | PostgreSQL port                  |
+| `DATABASE_NAME`        | Application database name        |
+| `SECRET_KEY`           | Secret used to sign JWT tokens   |
+| `ALGORITHM`            | JWT signing algorithm            |
 | `ACCESS_TOKEN_MINUTES` | Access-token lifetime in minutes |
 
 All eight settings are required.
@@ -135,28 +144,28 @@ The API will be available at:
 
 ### Authentication and Users
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `POST` | `/users` | Public | Register a citizen account |
-| `POST` | `/login` | Public | Authenticate and obtain a JWT |
-| `GET` | `/users/{user_id}` | Admin | Retrieve a user's public profile |
+| Method | Endpoint           | Access | Description                      |
+| ------ | ------------------ | ------ | -------------------------------- |
+| `POST` | `/users`           | Public | Register a citizen account       |
+| `POST` | `/login`           | Public | Authenticate and obtain a JWT    |
+| `GET`  | `/users/{user_id}` | Admin  | Retrieve a user's public profile |
 
 ### Incidents
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/incidents` | Public | List published incidents |
-| `GET` | `/incidents/my` | Authenticated | List the current user's incidents |
-| `GET` | `/incidents/{incident_id}` | Public / Conditional | Retrieve an incident by ID |
-| `POST` | `/incidents` | Authenticated | Report a new incident |
-| `PATCH` | `/incidents/{incident_id}` | Owner / Admin | Update an incident |
-| `DELETE` | `/incidents/{incident_id}` | Owner / Admin | Delete an incident |
+| Method   | Endpoint                   | Access               | Description                       |
+| -------- | -------------------------- | -------------------- | --------------------------------- |
+| `GET`    | `/incidents`               | Public               | List published incidents          |
+| `GET`    | `/incidents/my`            | Authenticated        | List the current user's incidents |
+| `GET`    | `/incidents/{incident_id}` | Public / Conditional | Retrieve an incident by ID        |
+| `POST`   | `/incidents`               | Authenticated        | Report a new incident             |
+| `PATCH`  | `/incidents/{incident_id}` | Owner / Admin        | Update an incident                |
+| `DELETE` | `/incidents/{incident_id}` | Owner / Admin        | Delete an incident                |
 
 ### Additional Route
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/home` | Public | Return the API welcome message |
+| Method | Endpoint | Access | Description                    |
+| ------ | -------- | ------ | ------------------------------ |
+| `GET`  | `/home`  | Public | Return the API welcome message |
 
 ## Authentication
 
@@ -183,10 +192,10 @@ Passwords are hashed before being stored in PostgreSQL.
 
 Send a `POST` request to `/login` using form-encoded fields:
 
-| Field | Value |
-|---|---|
+| Field      | Value                    |
+| ---------- | ------------------------ |
 | `username` | Registered email address |
-| `password` | Account password |
+| `password` | Account password         |
 
 A successful response contains:
 
@@ -219,17 +228,17 @@ Authorization: Bearer <access-token>
 
 The `GET /incidents` endpoint supports the following query parameters:
 
-| Parameter | Accepted values | Default |
-|---|---|---|
-| `limit` | Integer from 1 to 100 | `20` |
-| `skip` | Non-negative integer | `0` |
-| `severity` | `low`, `medium`, `high`, `critical` | No filter |
-| `incident_category` | Supported category values | No filter |
-| `incident_type` | Supported incident types | No filter |
-| `start_date` | ISO datetime | No lower bound |
-| `end_date` | ISO datetime | No upper bound |
-| `search` | 1–200 characters | No filter |
-| `sort_by` | `newest`, `oldest`, `severity` | `newest` |
+| Parameter           | Accepted values                     | Default        |
+| ------------------- | ----------------------------------- | -------------- |
+| `limit`             | Integer from 1 to 100               | `20`           |
+| `skip`              | Non-negative integer                | `0`            |
+| `severity`          | `low`, `medium`, `high`, `critical` | No filter      |
+| `incident_category` | Supported category values           | No filter      |
+| `incident_type`     | Supported incident types            | No filter      |
+| `start_date`        | ISO datetime                        | No lower bound |
+| `end_date`          | ISO datetime                        | No upper bound |
+| `search`            | 1–200 characters                    | No filter      |
+| `sort_by`           | `newest`, `oldest`, `severity`      | `newest`       |
 
 Example:
 
@@ -267,18 +276,18 @@ The creation endpoint accepts the fields defined by the `IncidentCreate` schema.
 
 ## Authorization Rules
 
-| Operation | Citizen | Administrator |
-|---|---|---|
-| Register account | Yes | Yes |
-| Browse published incidents | Yes | Yes |
-| View own unpublished incidents | Yes | Yes |
-| View another user's unpublished incidents | No | Yes |
-| Report incidents | Yes | Yes |
-| Update own incidents | Yes | Yes |
-| Update another user's incidents | No | Yes |
-| Delete own incidents | Yes | Yes |
-| Delete another user's incidents | No | Yes |
-| Retrieve user profiles | No | Yes |
+| Operation                                 | Citizen | Administrator |
+| ----------------------------------------- | ------- | ------------- |
+| Register account                          | Yes     | Yes           |
+| Browse published incidents                | Yes     | Yes           |
+| View own unpublished incidents            | Yes     | Yes           |
+| View another user's unpublished incidents | No      | Yes           |
+| Report incidents                          | Yes     | Yes           |
+| Update own incidents                      | Yes     | Yes           |
+| Update another user's incidents           | No      | Yes           |
+| Delete own incidents                      | Yes     | Yes           |
+| Delete another user's incidents           | No      | Yes           |
+| Retrieve user profiles                    | No      | Yes           |
 
 Public incident reads support optional authentication. Missing or invalid credentials do not prevent access to published incidents.
 
